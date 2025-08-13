@@ -62,6 +62,8 @@ def test_font_1_diff_glyph_names_added(sample_repo):
     f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[3])
     diff = f.diffGlyphNames()
     assert diff == {"added": {'C', 'D', 'E'}}
+    diff = f.diffGlyphNames()
+    assert diff == {"added": {'C', 'D', 'E'}}
 
 def test_font_1_commits_messages_property():
     """

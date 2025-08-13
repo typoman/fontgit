@@ -214,29 +214,30 @@ class RepoCache:
                     changes["removed"].append(diff.a_path)
                 else:
                     changes["modified"].append(diff.a_path)
+            return changes
 
-        elif commit_hash not in self._changed_files:
-            commit = self._repo.commit(commit_hash)
-            parent = commit.parents[0] if commit.parents else None
-            diffs = (
-                parent.diff(commit, find_renames=True, find_copies=True)
-                if parent
-                else commit.tree.diff(git.Tree.NULL_TREE)
-            )
+        elif commit_hash in self._changed_files:
+            return self._changed_files[commit_hash]
+        commit = self._repo.commit(commit_hash)
+        parent = commit.parents[0] if commit.parents else None
+        diffs = (
+            parent.diff(commit, find_renames=True, find_copies=True)
+            if parent
+            else commit.tree.diff(git.Tree.NULL_TREE)
+        )
 
-            for diff in diffs:
-                if diff.change_type == "A":
-                    changes["added"].append(diff.b_path)
-                elif diff.change_type == "D":
-                    changes["removed"].append(diff.a_path)
-                elif diff.change_type == "R":
-                    changes["removed"].append(diff.a_path)
-                    changes["added"].append(diff.b_path)
-                else:
-                    changes["modified"].append(diff.b_path or diff.a_path)
+        for diff in diffs:
+            if diff.change_type == "A":
+                changes["added"].append(diff.b_path)
+            elif diff.change_type == "D":
+                changes["removed"].append(diff.a_path)
+            elif diff.change_type == "R":
+                changes["removed"].append(diff.a_path)
+                changes["added"].append(diff.b_path)
+            else:
+                changes["modified"].append(diff.b_path or diff.a_path)
 
-            self._changed_files[commit_hash] = changes
-
+        self._changed_files[commit_hash] = changes
         return changes
 
     def get_tree_by_commit_hash(self, commit_hash: str) -> git.Tree:

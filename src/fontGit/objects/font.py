@@ -26,17 +26,15 @@ class FontGit(ufoLib2.Font):
         """
         Opens a FontGit instance of a UFO font at a specific Git commit.
 
-        This class method allows opening a UFO font that is stored in a
-        Git repository. It can open the font at a specific commit using
-        the `commit_sha` parameter. If no `commit_sha` is provided, it
-        defaults to opening the font at the latest commit. It utilizes
-        `GitCommitFS` to access the font files at the specified commit
-        within the Git repository.
+        This class method allows opening a UFO font that is stored in a Git repository.
+        It can open the font at a specific commit using the `commit_sha` parameter. If
+        no `commit_sha` is provided, it defaults to opening the font at the current
+        saved state (which can differ from the latest commit).
 
         Args:
             path (str): Path to the Git repository containing the UFO font.
             commit_sha (str, optional): The commit SHA to open the font at.
-                Defaults to None, which means the latest commit.
+                Defaults to None, which means the current saved disk state.
             lazy (bool, optional): Whether to load the font lazily.
                 Defaults to True.
             validate (bool, optional): Whether to validate the UFO font.
@@ -49,6 +47,8 @@ class FontGit(ufoLib2.Font):
         if commit_sha is not None:
             reader = UFOReader(GitCommitFS(path, commit_sha), validate=validate)
         else:
+            # Just load the font normally from the disk, and not from the repo commits.
+            # This is useful to compare the changes that are not commited yet.
             reader = UFOReader(path, validate=validate)
         font = cls.read(reader, lazy=lazy)
         font._commit_sha = commit_sha
