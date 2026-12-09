@@ -1,8 +1,11 @@
+import os
+from typing import cast
+
+import fs.errors
 import ufoLib2
 from fontTools.ufoLib import UFOReader
+
 from fontGit.utils import GitCommitFS, RepoCache
-import os
-import fs.errors
 
 
 class FontGit(ufoLib2.Font):
@@ -15,11 +18,18 @@ class FontGit(ufoLib2.Font):
     information between commits.
     """
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Declared here for type checkers. open_at_commit sets these.
+        self._commit_sha: str | None
+        self._repo: RepoCache
+        self._previousFont: FontGit
+
     @classmethod
     def open_at_commit(
         cls,
         path: str,
-        commit_sha: str = None,
+        commit_sha: str | None = None,
         lazy: bool = True,
         validate: bool = False,
     ) -> "FontGit":
@@ -45,12 +55,13 @@ class FontGit(ufoLib2.Font):
                 specified commit.
         """
         if commit_sha is not None:
-            reader = UFOReader(GitCommitFS(path, commit_sha), validate=validate)
+            reader = UFOReader(GitCommitFS(path, commit_sha), validate=validate)  # type: ignore[arg-type]
         else:
             # Just load the font normally from the disk, and not from the repo commits.
             # This is useful to compare the changes that are not commited yet.
             reader = UFOReader(path, validate=validate)
-        font = cls.read(reader, lazy=lazy)
+        # cls.read builds the instance through attrs, so the result arrives as Font.
+        font = cast(FontGit, cls.read(reader, lazy=lazy))
         font._commit_sha = commit_sha
         font._repo = RepoCache(path)
         font._path = path
@@ -89,16 +100,19 @@ class FontGit(ufoLib2.Font):
 
         glyph_names = {}
         file_changes = self._fileChanges()
-        layer = self.layers.get(layer_name, self.layers.defaultLayer)
-        if layer_name is not None and layer.name != layer_name:
-            return glyph_names
+        if layer_name is None:
+            layer = self.layers.defaultLayer
+        else:
+            layer = self.layers.get(layer_name, self.layers.defaultLayer)
+            if layer is None or layer.name != layer_name:
+                return glyph_names
         layer_path = self._layerPathInRepo(layer)
         glif_to_glyph_map = layer._glyphSet.getReverseContents()
         prev_glif_to_glyph_map = {}
 
         if file_changes["removed"]:
             prev_font = self.previousFont
-            prev_layer = prev_font.layers.get(layer_name, prev_font.layers.defaultLayer)
+            prev_layer = prev_font.layers.get(layer.name, prev_font.layers.defaultLayer)
             if prev_layer is not None:
                 prev_glif_to_glyph_map = prev_layer._glyphSet.getReverseContents()
 
@@ -150,7 +164,9 @@ class FontGit(ufoLib2.Font):
         parts = []
         if clauses:
             parts.append("[design]")
-        font_name = self.info.familyName or os.path.basename(os.path.normpath(self.path)).removesuffix(".ufo")
+        font_name = self.info.familyName or ""
+        if not font_name and self._path:
+            font_name = os.path.basename(os.path.normpath(str(self._path))).removesuffix(".ufo")
         if self.info.styleName:
             font_name = f"{font_name}-{self.info.styleName}"
         parts.append(font_name)
@@ -193,9 +209,9 @@ class FontGit(ufoLib2.Font):
             if self._commit_sha is not None:
                 prev_commit_index = commits.index(self._commit_sha) + 1
             prev_commit_sha = commits[prev_commit_index]
-            self._previousFont = FontGit.open_at_commit(self.path, prev_commit_sha)
+            self._previousFont = FontGit.open_at_commit(str(self.path), prev_commit_sha)
         return self._previousFont
-    
+
     @property
     def commits(self):
         """Returns a list of all commit hashes for the repository."""

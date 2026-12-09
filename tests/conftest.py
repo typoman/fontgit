@@ -1,7 +1,6 @@
 import pytest
 from fontGit.utils import RepoCache
 from fontGit import FontGit
-import git
 import os
 
 # Work inside this folder, so the tests behave the same no matter where pytest

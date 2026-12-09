@@ -1,3 +1,4 @@
+import git
 from conftest import *
 
 def test_repo_singelton():

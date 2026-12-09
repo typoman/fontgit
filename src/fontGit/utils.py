@@ -1,14 +1,14 @@
-from typing import Dict, List, Optional, Union
-from fs.base import FS
-from fs.info import Info
-from fs.errors import ResourceNotFound, ResourceReadOnly
 import io
-import ufoLib2
-from threading import Lock
-from fontTools.ufoLib import UFOReader
 import logging
-import git
 import os
+from threading import Lock
+from typing import Dict, List, Optional
+
+import git
+from fs.base import FS
+from fs.errors import ResourceNotFound, ResourceReadOnly
+from fs.info import Info
+from git import Commit
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +85,7 @@ class RepoCache:
             if root is None:
                 try:
                     repo = git.Repo(path, search_parent_directories=True)
-                    root = repo.working_dir
+                    root = str(repo.working_dir)
                 except Exception as e:
                     logger.error(f"Failed to initialize git repo at {path}: {e}")
                     raise
@@ -102,10 +102,13 @@ class RepoCache:
             return GITROOT_2_CACHED_REPO[root]
 
     def __init__(self, path: str):
+        # Declared here for type checkers. __new__ sets both before this runs.
+        self._repo: git.Repo
+        self._root: str
         if hasattr(self, "_commits"):
             return
         self._commits: List[str] = []
-        self._file_data: Dict[tuple, Optional[str]] = {}
+        self._file_data: Dict[tuple, Optional[bytes]] = {}
         self._changed_files: Dict[Optional[str], Dict[str, List[str]]] = {}
         self._commit_cache: Dict[str, Commit] = {}
         self._latest_commit: Optional[str] = None
@@ -284,14 +287,14 @@ class RepoCache:
 
         tree = self.get_tree_by_commit_hash(commit_hash)
         try:
-            tree / path
+            _ = tree / path  # membership check: raises KeyError when the path is absent
             return True
         except KeyError:
             return False
 
 
 class GitCommitFS(FS):
-    def __init__(self, path: str, commit_sha: str = None):
+    def __init__(self, path: str, commit_sha: str | None = None):
         super().__init__()
         self._base_path = path
         self._repo_cache = RepoCache(path)
@@ -327,7 +330,7 @@ class GitCommitFS(FS):
     def __str__(self):
         return f"<GitCommitFS base_path='{self._base_path}', commit_sha='{self._commit_sha}'>"
 
-    def openbin(self, path, mode="r", **options):
+    def openbin(self, path, mode="r", buffering=-1, **options):
         path = os.path.join(self._base_path, path)
         file_content = self._repo_cache.get_file_contents_at_commit(
             self._commit_sha, path, is_abs_path=True
@@ -337,11 +340,7 @@ class GitCommitFS(FS):
 
         return io.BytesIO(file_content)
 
-    def opendir(
-        self,  # type: _F
-        path,  # type: Text
-        factory=None,  # type: Optional[_OpendirFactory]
-    ):
+    def opendir(self, path, factory=None):  # type: ignore[override]
         from fs import errors
 
         full_path = os.path.join(self._base_path, path)
