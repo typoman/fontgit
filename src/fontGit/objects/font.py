@@ -118,12 +118,16 @@ class FontGit(ufoLib2.Font):
 
         return glyph_names
 
-    def report(self):
+    def report(self, glyph_names=None):
         """
         Summarize the glyph changes of this commit in designer terms.
 
         Compares this font with the previous commit and reports the
         added, removed and modified glyphs.
+
+        Args:
+            glyph_names (list, optional): Only these glyphs are reported.
+                Defaults to None, which reports every changed glyph.
 
         Returns:
             tuple: ("title", "description"), both strings.
@@ -131,15 +135,19 @@ class FontGit(ufoLib2.Font):
             then the font name from font info, then "-" and the style name.
             Missing parts are dropped.
             The description is empty when nothing changed.
-            Example: "added glyphs: C, D, E".
+            Example: "- added glyphs: C, D, E".
+            Each change type is its own line.
         """
         diff = self.diffGlyphNames()
+        if glyph_names is not None:
+            selected = set(glyph_names)
+            diff = {k: v & selected for k, v in diff.items()}
         clauses = []
         for change_type in ["added", "removed", "modified"]:
             glyph_names = diff.get(change_type)
             if glyph_names:
                 names = ", ".join(sorted(glyph_names))
-                clauses.append(f"{change_type} glyphs: {names}")
+                clauses.append(f"- {change_type} glyphs: {names}")
         parts = []
         if clauses:
             parts.append("[design]")
@@ -147,7 +155,7 @@ class FontGit(ufoLib2.Font):
         if self.info.styleName:
             font_name = f"{font_name}-{self.info.styleName}"
         parts.append(font_name)
-        return " ".join(parts), " · ".join(clauses)
+        return " ".join(parts), "\n".join(clauses)
 
     def _layerPathInRepo(self, layer):
         """
