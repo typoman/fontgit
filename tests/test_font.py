@@ -110,7 +110,7 @@ def test_font_1_report_added(sample_repo):
     commits = sample_repo.commits
     f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[3])
     title, description = f.report()
-    assert title == "[design] font_1"
+    assert title == "[glyphs] font_1"
     assert description == "- added glyphs: C, D, E"
 
 
@@ -118,7 +118,7 @@ def test_font_1_report_removed(sample_repo):
     commits = sample_repo.commits
     f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[2])
     title, description = f.report()
-    assert title == "[design] font_1"
+    assert title == "[glyphs] font_1"
     assert description == "- removed glyphs: E"
 
 
@@ -126,5 +126,5 @@ def test_font_1_report_modified(sample_repo):
     commits = sample_repo.commits
     f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[0])
     title, description = f.report()
-    assert title == "[design] font_1"
+    assert title == "[glyphs] font_1"
     assert description == "- modified glyphs: C"

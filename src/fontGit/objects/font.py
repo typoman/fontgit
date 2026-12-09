@@ -144,8 +144,12 @@ class FontGit(ufoLib2.Font):
 
         Returns:
             tuple: ("title", "description"), both strings.
-            The title starts with "[design]" when glyph contents changed,
-            then the font name from font info, then "-" and the style name.
+            The title starts with "[glyphs]" when a glyph was added,
+            removed or modified.
+            More change types join that tag comma separated.
+            The tag holds the change scope: glyphs, kerning, and so on.
+            Then comes the font name from font info,
+            with "-" and the style name.
             Missing parts are dropped.
             The description is empty when nothing changed.
             Example: "- added glyphs: C, D, E".
@@ -162,8 +166,11 @@ class FontGit(ufoLib2.Font):
                 names = ", ".join(sorted(glyph_names))
                 clauses.append(f"- {change_type} glyphs: {names}")
         parts = []
-        if clauses:
-            parts.append("[design]")
+        change_types = []
+        if any(diff.values()):
+            change_types.append("glyphs")
+        if change_types:
+            parts.append("[" + ", ".join(change_types) + "]")
         font_name = self.info.familyName or ""
         if not font_name and self._path:
             font_name = os.path.basename(
