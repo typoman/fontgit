@@ -1,7 +1,6 @@
 import ufoLib2
 from fontTools.ufoLib import UFOReader
 from fontGit.utils import GitCommitFS, RepoCache
-from fontGit.errors import Error
 import os
 import fs.errors
 
