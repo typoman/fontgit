@@ -118,6 +118,37 @@ class FontGit(ufoLib2.Font):
 
         return glyph_names
 
+    def report(self):
+        """
+        Summarize the glyph changes of this commit in designer terms.
+
+        Compares this font with the previous commit and reports the
+        added, removed and modified glyphs.
+
+        Returns:
+            tuple: ("title", "description"), both strings.
+            The title starts with "[design]" when glyph contents changed,
+            then the font name from font info, then "-" and the style name.
+            Missing parts are dropped.
+            The description is empty when nothing changed.
+            Example: "added glyphs: C, D, E".
+        """
+        diff = self.diffGlyphNames()
+        clauses = []
+        for change_type in ["added", "removed", "modified"]:
+            glyph_names = diff.get(change_type)
+            if glyph_names:
+                names = ", ".join(sorted(glyph_names))
+                clauses.append(f"{change_type} glyphs: {names}")
+        parts = []
+        if clauses:
+            parts.append("[design]")
+        font_name = self.info.familyName or os.path.basename(os.path.normpath(self.path)).removesuffix(".ufo")
+        if self.info.styleName:
+            font_name = f"{font_name}-{self.info.styleName}"
+        parts.append(font_name)
+        return " ".join(parts), " · ".join(clauses)
+
     def _layerPathInRepo(self, layer):
         """
         Returns the folder of the given layer as a repo-root-relative path,
