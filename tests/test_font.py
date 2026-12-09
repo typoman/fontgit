@@ -11,65 +11,88 @@ eca88250ab5ebcba6d3f2377c418269ccc8284bc    add space glyph
 ceb327135d0123a85d6d74415f7b5ed4b086e784    init
 """
 
+
 def test_font_1_no_commit_hash():
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo')
-	assert f.commitHash is None, 'Font loaded directly from the file system without commit_sha should have commitHash as None.'
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo")
+    assert (
+        f.commitHash is None
+    ), "Font loaded directly from the file system without commit_sha should have commitHash as None."
+
 
 def test_font_1_commit_hash(sample_repo):
-	commit = sample_repo.commits[-1] # init commit
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commit)
-	assert f.commitHash == commit
+    commit = sample_repo.commits[-1]  # init commit
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commit)
+    assert f.commitHash == commit
+
 
 def test_font_1_commit_glyphs(sample_repo):
-	commits = sample_repo.commits
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[-1]) # init commit
-	assert list(f.keys()) == ['A', 'B'], 'init commit for `font_1` has only glyphs A and B'
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[0]) # last commit
-	expected_glyphs = ['A', 'B', 'C', 'D', 'space']
-	assert list(f.keys()) == expected_glyphs, f'last commit for `font_1` contains glyphs {expected_glyphs}'
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[3]) # last commit	
-	assert 'E' in f
+    commits = sample_repo.commits
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[-1])  # init commit
+    assert list(f.keys()) == [
+        "A",
+        "B",
+    ], "init commit for `font_1` has only glyphs A and B"
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[0])  # last commit
+    expected_glyphs = ["A", "B", "C", "D", "space"]
+    assert (
+        list(f.keys()) == expected_glyphs
+    ), f"last commit for `font_1` contains glyphs {expected_glyphs}"
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[3])  # last commit
+    assert "E" in f
+
 
 def test_font_1_commit_glyph_contents(sample_repo):
-	commits = sample_repo.commits
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[1]) # before adding contours to `c`
-	assert len(f['C']) == 0
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[0]) # after adding contours to `c`
-	assert len(f['C']) == 1
+    commits = sample_repo.commits
+    f = FontGit.open_at_commit(
+        "test_repo/fonts/font_1.ufo", commits[1]
+    )  # before adding contours to `c`
+    assert len(f["C"]) == 0
+    f = FontGit.open_at_commit(
+        "test_repo/fonts/font_1.ufo", commits[0]
+    )  # after adding contours to `c`
+    assert len(f["C"]) == 1
+
 
 def test_font_1_commit_groups(sample_repo):
-	commits = sample_repo.commits
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[2]) # before adding groups
-	assert f.groups == {}
-	f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[1]) # after adding groups
-	assert f.groups == {'public.kern2.test': ['A', 'B']}
+    commits = sample_repo.commits
+    f = FontGit.open_at_commit(
+        "test_repo/fonts/font_1.ufo", commits[2]
+    )  # before adding groups
+    assert f.groups == {}
+    f = FontGit.open_at_commit(
+        "test_repo/fonts/font_1.ufo", commits[1]
+    )  # after adding groups
+    assert f.groups == {"public.kern2.test": ["A", "B"]}
+
 
 def test_font_1_diff_glyph_names_removed(sample_repo):
     commits = sample_repo.commits
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[2])
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[2])
     diff = f.diffGlyphNames()
-    assert diff == {'removed': {'E'}}
+    assert diff == {"removed": {"E"}}
 
 
 def test_font_1_diff_glyph_names_modified(sample_repo):
     commits = sample_repo.commits
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[0])
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[0])
     diff = f.diffGlyphNames()
-    assert diff == {"modified": {'C'}}
+    assert diff == {"modified": {"C"}}
+
 
 def test_font_1_diff_glyph_names_added(sample_repo):
     commits = sample_repo.commits
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[3])
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[3])
     diff = f.diffGlyphNames()
-    assert diff == {"added": {'C', 'D', 'E'}}
+    assert diff == {"added": {"C", "D", "E"}}
     diff = f.diffGlyphNames()
-    assert diff == {"added": {'C', 'D', 'E'}}
+    assert diff == {"added": {"C", "D", "E"}}
+
 
 def test_font_1_commits_messages_property():
     """
     Tests that the 'commitsMessages' property returns the correct commit messages.
     """
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo')
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo")
     expected_messages = [
         "add contours to C\n",
         "add test kerning group\n",
@@ -78,28 +101,30 @@ def test_font_1_commits_messages_property():
         "change glyph A contour\n",
         "change glyph B contour\n",
         "add space glyph\n",
-        "init\n"
+        "init\n",
     ]
     assert f.commitsMessages == expected_messages
 
+
 def test_font_1_report_added(sample_repo):
     commits = sample_repo.commits
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[3])
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[3])
     title, description = f.report()
-    assert title == '[design] font_1'
-    assert description == '- added glyphs: C, D, E'
+    assert title == "[design] font_1"
+    assert description == "- added glyphs: C, D, E"
+
 
 def test_font_1_report_removed(sample_repo):
     commits = sample_repo.commits
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[2])
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[2])
     title, description = f.report()
-    assert title == '[design] font_1'
-    assert description == '- removed glyphs: E'
+    assert title == "[design] font_1"
+    assert description == "- removed glyphs: E"
+
 
 def test_font_1_report_modified(sample_repo):
     commits = sample_repo.commits
-    f = FontGit.open_at_commit('test_repo/fonts/font_1.ufo', commits[0])
+    f = FontGit.open_at_commit("test_repo/fonts/font_1.ufo", commits[0])
     title, description = f.report()
-    assert title == '[design] font_1'
-    assert description == '- modified glyphs: C'
-
+    assert title == "[design] font_1"
+    assert description == "- modified glyphs: C"

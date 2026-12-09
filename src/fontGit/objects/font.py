@@ -166,7 +166,9 @@ class FontGit(ufoLib2.Font):
             parts.append("[design]")
         font_name = self.info.familyName or ""
         if not font_name and self._path:
-            font_name = os.path.basename(os.path.normpath(str(self._path))).removesuffix(".ufo")
+            font_name = os.path.basename(
+                os.path.normpath(str(self._path))
+            ).removesuffix(".ufo")
         if self.info.styleName:
             font_name = f"{font_name}-{self.info.styleName}"
         parts.append(font_name)

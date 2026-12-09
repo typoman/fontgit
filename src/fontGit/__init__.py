@@ -1,4 +1,5 @@
 """fontgit -- a package for loading UFO fonts inside a git repo at a specific part of git history."""
+
 from pathlib import Path
 from importlib.metadata import PackageNotFoundError, version
 import tomllib
