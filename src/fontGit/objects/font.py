@@ -3,6 +3,7 @@ from fontTools.ufoLib import UFOReader
 from fontGit.utils import GitCommitFS, RepoCache
 from fontGit.errors import Error
 import os
+import fs.errors
 
 
 class FontGit(ufoLib2.Font):
@@ -90,26 +91,50 @@ class FontGit(ufoLib2.Font):
         glyph_names = {}
         file_changes = self._fileChanges()
         layer = self.layers.get(layer_name, self.layers.defaultLayer)
+        if layer_name is not None and layer.name != layer_name:
+            return glyph_names
+        layer_path = self._layerPathInRepo(layer)
         glif_to_glyph_map = layer._glyphSet.getReverseContents()
+        prev_glif_to_glyph_map = {}
 
         if file_changes["removed"]:
             prev_font = self.previousFont
             prev_layer = prev_font.layers.get(layer_name, prev_font.layers.defaultLayer)
-            prev_glyph_map = prev_layer._glyphSet.getReverseContents()
+            if prev_layer is not None:
+                prev_glif_to_glyph_map = prev_layer._glyphSet.getReverseContents()
 
         for change_type in ["added", "removed", "modified"]:
             glif_paths = file_changes.get(change_type, [])
+            glyph_map = glif_to_glyph_map
+            if change_type == "removed":
+                glyph_map = prev_glif_to_glyph_map
             for glif_path in glif_paths:
+                if not glif_path.startswith(layer_path):
+                    continue
                 glif_file_name = os.path.basename(glif_path).lower()
-                glyph_map = glif_to_glyph_map
-                if change_type == "removed":
-                    glyph_map = prev_glyph_map
-
                 if glif_file_name in glyph_map:
                     glyph_name = glyph_map[glif_file_name]
                     glyph_names.setdefault(change_type, set()).add(glyph_name)
 
         return glyph_names
+
+    def _layerPathInRepo(self, layer):
+        """
+        Returns the folder of the given layer as a repo-root-relative path,
+        with a trailing separator. Example:
+        "fonts/font_1.ufo/glyphs/"
+
+        The glyph folder of a layer is reached through a filesystem object.
+        That object reports its location in two different ways:
+        - a real folder on disk, when the font is loaded without a commit hash
+        - a repo-root-relative path, when the font is served from a commit
+        """
+        filesystem = layer._glyphSet.fs
+        try:
+            layer_path = filesystem.getsyspath("/")
+        except fs.errors.NoSysPath:
+            layer_path = filesystem._base_path
+        return os.path.relpath(layer_path, self.repo.root) + "/"
 
     @property
     def previousFont(self):

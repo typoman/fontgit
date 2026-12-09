@@ -4,7 +4,9 @@ from fontGit import FontGit
 import git
 import os
 
-os.chdir('tests')
+# Work inside this folder, so the tests behave the same no matter where pytest
+# was started from. Relative test paths like 'test_repo' resolve inside tests/.
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 @pytest.fixture
 def sample_repo():

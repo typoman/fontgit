@@ -1,5 +1,5 @@
 [project]
-name = "fontGit"
+name = "fontgit"
 version = "0.0.8"
 description = "A tool for versioning font files with Git."
 authors = [
@@ -22,19 +22,32 @@ dependencies = [
     "fs (>=2.4.16,<3.0.0)",
     "ufolib2 (>=0.17.1,<0.18.0)",
     "gitpython (>=3.1.44,<4.0.0)",
+    # fs 2.4.16 imports pkg_resources. setuptools 81 removed it, and fresh
+    # virtual environments ship without setuptools. Without this pin,
+    # "import fontGit" fails.
+    "setuptools (>=61,<81)",
 ]
-
-[tool.poetry]
-packages = [{include = "fontGit", from = "src"}]
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^8.3.4"
-
-[build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
 
 [project.urls]
 "Homepage" = "https://github.com/typoman/fontgit"
 "Repository" = "https://github.com/typoman/fontgit"
 "Bug Tracker" = "https://github.com/typoman/fontgit/issues"
+
+[dependency-groups]
+dev = [
+    "pytest (>=8.3.4)",
+]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

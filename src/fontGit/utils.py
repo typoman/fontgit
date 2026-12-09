@@ -199,8 +199,10 @@ class RepoCache:
     ) -> Dict[str, List[str]]:
         """
         Returns paths for changed files categorized as added, removed, or modified.
-        Paths are relative to the root of the repo.
-        If commit_hash is None, returns uncommitted changes.
+        Paths are relative to the root of the repo, for the whole repo, not
+        only for the folder of the font in scope.
+        If commit_hash is None, returns uncommitted changes. That result also
+        lists untracked files, meaning files never added to git, under "added".
         """
         changes = {"added": [], "removed": [], "modified": []}
 
@@ -214,6 +216,14 @@ class RepoCache:
                     changes["removed"].append(diff.a_path)
                 else:
                     changes["modified"].append(diff.a_path)
+
+            # GitPython reports untracked paths relative to the working dir of
+            # the repo. Convert them to repo-root-relative paths, so every entry
+            # in the returned dict shares one base.
+            for untracked_file in self._repo.untracked_files:
+                abs_path = os.path.join(self._repo.working_dir, untracked_file)
+                changes["added"].append(os.path.relpath(abs_path, self._root))
+
             return changes
 
         elif commit_hash in self._changed_files:
@@ -332,13 +342,8 @@ class GitCommitFS(FS):
         path,  # type: Text
         factory=None,  # type: Optional[_OpendirFactory]
     ):
-        # type: (...) -> SubFS[FS]
-        from fs.subfs import (
-            SubFS,
-        )  # Import here to avoid circular import issues if SubFS is in the same module
         from fs import errors
 
-        _factory = factory or SubFS  # Default factory to SubFS if none provided
         full_path = os.path.join(self._base_path, path)
         try:
             if not self.getinfo(path).is_dir:

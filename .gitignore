@@ -1,6 +1,10 @@
 poetry.lock
+uv.lock
 .python-version
+.venv
+.pi
 .DS_Store
 __pycache__
+*.egg-info
 todo
 dist
